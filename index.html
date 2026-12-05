@@ -311,7 +311,10 @@ button.proj{background:none;border:0;color:inherit;font:inherit;text-align:left;
 .frame iframe{position:absolute;inset:0;width:100%;height:100%;border:0;z-index:2}
 .frame.is-soon{cursor:default}
 .frame.is-soon .play{background:rgba(240,232,229,.14)}
-.vids .vid.tall{grid-column:span 2}.vids .vid.wide{grid-column:1/-1}.vid.tall .frame{aspect-ratio:9/16}
+.vids .vid.tall{grid-column:span 2}
+/* a group of exactly four portrait videos sits as one row of four */
+.vids:has(> .vid.tall:nth-child(4):last-child):not(:has(> .vid:not(.tall))){grid-template-columns:repeat(4,minmax(0,1fr))}
+.vids:has(> .vid.tall:nth-child(4):last-child):not(:has(> .vid:not(.tall))) .vid.tall{grid-column:auto}.vids .vid.wide{grid-column:1/-1}.vid.tall .frame{aspect-ratio:9/16}
 .vid-info{display:grid;grid-template-columns:auto 1fr;gap:.2rem 1.1rem;margin-top:1.1rem}
 .vid-info .n{font-family:var(--display);color:var(--red);font-size:1.9rem;line-height:1;grid-row:1/3}
 .vid-info h3{font-weight:600;text-transform:uppercase;letter-spacing:.02em;font-size:1.05rem;line-height:1.3}
@@ -740,6 +743,7 @@ const WD_DAKSHA="assets/b61a057fdcd6.jpg";
 const WD_COLOUR="assets/95531bd63878.jpg";
 const PREVIEW_WD_VIDEO="assets/2371edaab2d5.mp4";
 const PREVIEW_AI_VIDEO="assets/e16473bc3131.mp4";
+const AI_HZY_THRESHOLD="assets/36ecace88185.jpg";
 const AI_NIDHI1="assets/2e904cc686bb.jpg";
 const AI_NIDHI2="assets/7ff3698c7a5c.jpg";
 const AI_NIDHI3="assets/054f54aa2433.jpg";
@@ -798,6 +802,7 @@ const PROJECTS=[
         intro:"AI fashion films for HZY, a streetwear label: product drops, campaign teasers and event promos built entirely with AI.",
         videos:[
           {title:"HZY | At Indian Sneaker Festival, 19\u201320 December", desc:"A subway-tunnel teaser through a fisheye lens, with old TVs spinning HZY like a slot machine, announcing HZY at the Indian Sneaker Festival, Leisure Valley Ground.", youtube:"https://youtube.com/shorts/IZxakjG5irQ", poster:AI_HZY_ISF, shape:"tall"},
+          {title:"HZY | Threshold: Concept Film", desc:"A masked figure in the cream and black Threshold sweatshirt stands on a skyscraper ledge as a plane roars overhead and people drift between the towers, then steps off into a freefall over the city.", youtube:"", poster:AI_HZY_THRESHOLD, shape:"tall"},
           {title:"HZY | Evolve: Streetwear Film", desc:"Two figures walk out of a glowing sand portal in HZY joggers and an Evolve tee. A desert-world drop film built shot by shot in AI.", youtube:"https://youtube.com/shorts/TYuijB6RWAw", poster:AI_HZY_EVOLVE, shape:"tall"},
           {title:"HZY | CHC Warmer: Knit Sweater Product Film", desc:"A slow, tactile product film for the CHC Warmer, moving from fuzzy knit close-ups and the monogram pattern to the metal HZY tag and the full sweater.", youtube:"https://youtube.com/shorts/Fe1vzdGtlxs", poster:AI_HZY_CHC, shape:"tall"}
         ]},
