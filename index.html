@@ -301,13 +301,14 @@ button.proj{background:none;border:0;color:inherit;font:inherit;text-align:left;
 .vids .vid:last-child:nth-child(even){grid-column:1/-1}
 .frame{display:block;width:100%;aspect-ratio:16/9;position:relative;overflow:hidden;border:0;padding:0;cursor:pointer;color:#fff;background:radial-gradient(70% 90% at 70% 40%,#5a1a1d,#161212 70%)}
 .frame img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transition:transform 1.1s var(--ease)}
-.frame::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,transparent 55%,rgba(13,11,11,.55))}
+.frame::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,transparent 55%,rgba(13,11,11,.55));pointer-events:none}
+.frame.is-playing::after{display:none}
 .frame .play{position:absolute;left:50%;top:50%;width:clamp(4rem,7vw,5.6rem);height:clamp(4rem,7vw,5.6rem);margin:calc(clamp(4rem,7vw,5.6rem) / -2) 0 0 calc(clamp(4rem,7vw,5.6rem) / -2);border-radius:50%;background:var(--red);display:grid;place-items:center;z-index:1;transition:transform .5s var(--ease)}
 .frame .play .ico{width:40%;height:40%;margin-left:6%}
 .frame:hover img{transform:scale(1.04)}
 .frame:hover .play{transform:scale(1.1)}
 .frame .soon-tag{position:absolute;left:1rem;bottom:1rem;z-index:1;font-size:.75rem;border:1px dashed rgba(255,255,255,.4);padding:.3rem .6rem;background:rgba(13,11,11,.5)}
-.frame iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+.frame iframe{position:absolute;inset:0;width:100%;height:100%;border:0;z-index:2}
 .frame.is-soon{cursor:default}
 .frame.is-soon .play{background:rgba(240,232,229,.14)}
 .vids .vid.tall{grid-column:span 2}.vids .vid.wide{grid-column:1/-1}.vid.tall .frame{aspect-ratio:9/16}
@@ -457,7 +458,7 @@ html.anim .portrait{opacity:0}
   .stats li{grid-template-columns:1fr;border-top:1px solid var(--line);padding-top:.9rem;gap:.3rem}
   .stats li:first-child{border-top:1px solid var(--line)}
   .work-head{flex-direction:column;align-items:start}
-  .track{flex-direction:row;width:auto;overflow-x:auto;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain;scrollbar-width:none;padding-inline:var(--pad);scroll-padding-inline:var(--pad);gap:1rem;padding-top:2rem;padding-bottom:2.5rem}
+  .track{touch-action:pan-x pan-y;cursor:auto;flex-direction:row;width:auto;overflow-x:auto;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain;scrollbar-width:none;padding-inline:var(--pad);scroll-padding-inline:var(--pad);gap:1rem;padding-top:2rem;padding-bottom:2.5rem}
   .track::-webkit-scrollbar{display:none}
   .proj{width:84vw;flex-shrink:0;scroll-snap-align:start}
   .swipe-hint{display:flex}
@@ -476,6 +477,10 @@ html.anim .portrait{opacity:0}
   *{transition-duration:.01ms!important}
 }
 </style>
+<script>/* add ?debug to the address to see any script error on screen (for checking phones) */
+if(/[?&]debug/.test(location.search)){window.__errs=[];const show=m=>{window.__errs.push(m);let b=document.getElementById("jr-debug");if(!b){b=document.createElement("pre");b.id="jr-debug";b.style.cssText="position:fixed;left:0;right:0;bottom:0;z-index:99999;max-height:40vh;overflow:auto;margin:0;padding:8px;font:11px/1.4 monospace;background:#000c;color:#ff8;white-space:pre-wrap";(document.body||document.documentElement).appendChild(b)}b.textContent=window.__errs.join("\n")};
+addEventListener("error",e=>show("ERROR: "+e.message+" @"+(e.lineno||"")+":"+(e.colno||"")));addEventListener("unhandledrejection",e=>show("PROMISE: "+(e.reason&&e.reason.message||e.reason)));
+addEventListener("load",()=>setTimeout(()=>show("OK loaded. motion-reduce="+matchMedia("(prefers-reduced-motion: reduce)").matches+" touch="+matchMedia("(hover: none)").matches+" gsap="+(typeof gsap)+" "+navigator.userAgent),1500))}</script>
 <script>/* show the red curtain from the very first paint; it doubles as the loading screen */
 if(!matchMedia("(prefers-reduced-motion: reduce)").matches)document.documentElement.classList.add("anim");</script>
 </head>
@@ -1219,7 +1224,9 @@ if(!hasGsap){
     const fr=e.target.closest(".frame[data-yt]");if(!fr)return;
     const id=fr.dataset.yt;
     if(IN_PREVIEW){window.open("https://www.youtube.com/watch?v="+id,"_blank","noopener");return}
-    fr.outerHTML=`<div class="frame"><iframe src="https://www.youtube-nocookie.com/embed/${id}?autoplay=1&rel=0&playsinline=1&modestbranding=1" title="YouTube video" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe></div>`;
+    scroller.querySelectorAll(".frame.is-playing").forEach(p=>{if(p.dataset.restore)p.outerHTML=p.dataset.restore});
+    const restore=fr.outerHTML.replace(/"/g,"&quot;");
+    fr.outerHTML=`<div class="frame is-playing" data-restore="${restore}"><iframe src="https://www.youtube-nocookie.com/embed/${id}?autoplay=1&rel=0&playsinline=1&modestbranding=1" title="YouTube video" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe></div>`;
   });
 })();
 </script>
@@ -1363,11 +1370,14 @@ if(!hasGsap){
         vid.src=URL.createObjectURL(new Blob([u8],{type:"video/mp4"}));}catch(e){vid.src="data:video/mp4;base64,"+proj.previewVideo}
       let triedData=false;
       vid.addEventListener("error",()=>{if(!triedData&&!/\.mp4$/.test(proj.previewVideo)){triedData=true;vid.src="data:video/mp4;base64,"+proj.previewVideo;vid.load()}else{pv.classList.remove("has-video");vid.remove()}});
-      vid.addEventListener("loadeddata",()=>{pv.classList.add("has-video");if(card.classList.contains("previewing"))vid.play().catch(()=>{})},{once:true});};
+      vid.addEventListener("playing",()=>pv.classList.add("has-video"));
+      vid.preload="auto";};
       vid.preload="none";
       const stills=pv.querySelectorAll("img").length?stillsPlayer():null;
       return {
-        play(){card.classList.add("previewing");load();if(pv.classList.contains("has-video")){vid.currentTime=0;vid.play().catch(()=>{pv.classList.remove("has-video");stills&&stills.play()})}else stills&&stills.play()},
+        play(){card.classList.add("previewing");load();vid.muted=true;vid.playsInline=true;
+          try{vid.currentTime=0}catch(_){}
+          const pr=vid.play();if(pr&&pr.catch)pr.catch(()=>{pv.classList.remove("has-video");stills&&stills.play()})},
         stop(){card.classList.remove("previewing");vid.pause();stills&&stills.stop()}
       };
     }
